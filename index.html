@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Timer</title>
+
+    <link rel="manifest" href="manifest.json">
+
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+
+<style>
+    /* ページ全体*/
+    *{
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background-color: #FFFFFF;
+        font-family: Arial, sans-serif;
+        color: #111111;
+    }
+
+    /*　メイン画面　*/
+    .containaer{
+        width: 100%;
+        max-width: 500px;
+        margin: 0 auto;
+        padding: 30px 20px;
+        text-align: center;
+    }
+
+    /* タイトル */
+    .header{
+        text-align: left;
+        margin-bottom: 40px;
+    }
+
+    .header h1{
+        font-size: 28px;
+        margin: 0 0 8px;
+    }
+
+    .header p{
+        font-size: 14px;
+        color:#111111;
+        margin: 35px 0;
+    }
+
+    /* タイマー */
+    .timer-area{
+        margin: 35px 0;
+    }
+
+    .session-label{
+        font-size: 14px;
+        font-weight: bold;
+        letter-spacing: 2px;
+        color: #111111;
+        margin-bottom: 25px;
+    }
+
+    /* 円形ゲージ */
+    .timer-circle{
+        --progress: 0deg;
+
+        width: 280px;
+        height: 280px;
+        border-radius: 50%;
+
+        background: conic-gradient(
+            from 0deg,
+            #EAF6FB 0deg,
+            #EAF6FB var(--progress),
+            #83CBE8 var(--progress),
+            #83CBE8 360deg
+        );
+
+        margin: 0 auto;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+    }
+
+    .timer-inner {
+        width: 256px;
+        height: 256px;
+        border-radius: 50%;
+        background-color: #FFFFFF;
+
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+
+        position: relative;
+    }
+
+    /* 時間表示 */
+    .time{
+        font-size: 76px;
+        font-width: bold;
+        letter-spacing: -3px;
+        line-height: 1.2;
+        color: #34483C;
+    }
+
+    .mode{
+        font-size: 14px;
+        color: #111111;
+        margin-top: 8px;
+        white-space: nowrap;
+    }
+
+    /* ボタン */
+    .buttons{
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 35px;
+    }
+
+    button{
+        border: none;
+        border-radius: 30px;
+        padding: 16px, 30px;
+        font-size: 15px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .start-button{
+        background-color: #83CBE8;
+        color: #111111;
+    }
+
+    .reset-button{
+        background-color: #83CBE8;
+        color: #111111;
+    }
+
+    /* 今日の記録 */
+    .record{
+        margin-top: 35px;
+        font-size: 14px;
+        color: #111111;
+    }
+    /* 下部メニュー */
+    .navigation{
+        display: flex;
+        justify-content: space-around;
+        margin-top: 20px;
+        border-top: 1px solid #D9DCD2;
+    }
+
+    .navigation span{
+        font-size: 14px;
+        color: #111111;
+    }
+
+    .navigation .active{
+        color: #526450;
+        font-weight: bold;
+    }
+    /* 履歴画面 */
+    .history-area{
+        margin-top: 35px;
+        text-align: left;
+    }
+
+    /* 統計画面 */
+    .stats-area{
+        margin-top: 35px;
+        text-align: left;
+    }
+
+    .stats-area h2{
+        font-size: 20px;
+        margin-bottom: 25px;
+    }
+
+    .stats-item{
+        padding: 20px;
+        margin-bottom: 20px;
+        background-color: #EAF6FB;
+        border-radius: 12px;
+    }
+
+    .stats-item h3{
+        font-size: 15px;
+        margin: 0 0 10;
+    }
+
+    .stats-item p{
+        font-size: 24px;
+        font-weight: bold;
+        margin: 0;
+    }
+
+    /* 画面の表示・非表示 */
+    .page{
+        display: none;
+    }
+
+    .page.active{
+        display: block;
+    }
+
+    .history-area h2{
+        font-size: 20px;
+        margin-bottom: 20px;
+    }
+
+    .history-item{
+        padding: 15px;
+        margin-bottom: 12px;
+        background-color: #EAF6FB;
+        border-radius: 12px;
+    }
+
+    .history-item p{
+        margin: 5px 0;
+        font-size: 14px;
+    }
+
+    </style>
+    
+</head>
+
+<body>
+
+   <div class="containaer">
+
+        <header class="header">
+            <h1>Focus Timer</h1>
+            <p>集中する時間を大切に。</p>
+        </header>
+
+        <main>
+            <section class="page active" id="timer-page">
+
+            <div class="timer-area">
+
+                <div class="session-label">
+                    FOCUS SESSION
+                </div>
+
+                <div class="timer-circle">
+                        <div class="timer-inner">
+                            <div class="time">25:00</div>
+                            <div class="mode">集中モード</div>
+                        </div>
+                </div>
+
+                <div class="buttons">
+                    <button class="start-button">▶スタート</button>
+                    <button class="reset-button">リセット</button>
+                </div>
+
+                <div class="record">
+                    今日の集中回数　０回
+                </div>
+                </section>
+
+            </main>
+            
+            <nav class="navigation">
+                <button class="nav-button active" data-page="timer">タイマー</button>
+                <button class="nav-button" data-page="stats">統計</button>
+                <button class="nav-button" data-page="history">履歴</button>
+            </nav>
+
+            <!-- 統計画面 -->
+             <section class="page" id="stats-page">
+                <div class="stats-area">
+                    <h2>今日の学習統計</h2>
+
+                    <div class="stats-item">
+                        <h3>集中回数</h3>
+                        <p id="today-focus-count">0回</p>
+                    </div>
+
+                    <div class="stats-item">
+                        <h3>集中時間</h3>
+                        <p id="today-focus-time">0分</p>
+                    </div>
+
+                    <div class="stats-item">
+                        <h3>休憩時間</h3>
+                        <p id="today-break-time">0分</p>
+                    </div>
+                </div>
+             </section>
+            <!-- 学習・休憩履歴-->
+             <section class="page" id="history-page">
+                <div class="history-area">
+                    <h2>学習・休憩履歴</h2>
+                    <div class="history-list"></div>
+                </div>
+             </section>
+
+
+        </div>
+
+  
+
+   
+    <script>
+        //集中時間と休憩時間
+        const focusSeconds = 25 * 60;
+        const breakSeconds = 5 * 60;
+
+        //現在のモード
+        let currentMode = "focus";
+
+        // タイマーの初期設定
+        let totalSeconds = focusSeconds;
+        let remainingSeconds = totalSeconds;
+        let timerInterval = null;
+
+        //保存済み学習・休憩記録を読み込む
+        let studyRecords = JSON.parse(
+            localStorage.getItem("studyRecords")
+        ) || [];
+
+        //現在のセッションの開始時刻
+        let sessionStartTime = null;
+
+        //実際にタイマーが動いていた時間
+        let elapsedSeconds = 0;
+
+        //記録を保存する関数
+        function saveRecord(mode, startTime, endTime, duration){
+
+            const record = {
+                mode: mode,
+                startTime: startTime.toISOString(),
+                endTime: endTime.toISOString(),
+                duration: duration
+            };
+
+            //配列に記録を追加
+            studyRecords.push(record);
+
+            //ブラウザに記録を保存
+            localStorage.setItem(
+                "studyRecords",
+                JSON.stringify(studyRecords)
+            );
+
+            //履歴画面を更新
+            renderHistory();
+        }
+
+        //保存した履歴を画面に表示する関数
+        function renderHistory(){
+
+            const historyList = document.querySelector(".history-list");
+
+            //記録がない場合
+            if(studyRecords.length === 0){
+                historyList.textContent = "まだ記録がありません。";
+                return;
+            }
+
+            //新しい記録から順番に表示
+            historyList.innerHTML = studyRecords.slice().reverse().map(function(record){
+
+                const start = new Date(record.startTime);
+                const end = new Date(record.endTime);
+
+                const date = start.toLocaleDateString("ja-JP");
+                const startTime = start.toLocaleTimeString("ja-JP",{
+                    hour: "2-digit",
+                    minute:"2-digit"
+                });
+                const endTime = end.toLocaleTimeString("ja-JP",{
+                    hour: "2-digit",
+                    minute: "2-digit"
+                });
+
+                const modeName = 
+                    record.mode === "focus" ? "集中モード" : "休憩モード";
+
+                const minutes = Math.floor(record.duration / 60);
+                const seconds = record.duration % 60;
+
+                return`
+                    <div class="history-item">
+                        <p><strong>${modeName}</strong></p>
+                        <p>${date}</p>
+                        <p>${startTime} ~ ${endTime}</p>
+                        <p>時間: ${minutes}分${seconds}秒</p>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        //今日の学習統計を更新する関数
+        function updateStats(){
+
+            //今日の日付を取得
+            const today = new Date().toLocaleDateString("ja-JP");
+
+            //今日の記録だけを取り出す
+            const todayRecords = studyRecords.filter(function(record){
+                const recordDate = new Date(record.startTime)
+                    .toLocaleDateString("ja-JP");
+                return recordDate === today;
+            });
+            const focusRecords = todayRecords.filter(function(record){
+                return record.mode === "focus";
+            });
+
+            //休憩モードの記録だけを取り出す
+            const breakRecords = todayRecords.filter(function(record){
+                return record.mode === "break";
+            });
+
+            //集中回数を計算
+            const focusCount = focusRecords.length;
+
+            //集中時間の合計を計算（秒）
+            const focusTime = focusRecords.reduce(function(total, record){
+                return total + record.duration;
+            }, 0);
+
+            //休憩時間の合計を計算（秒）
+            const breakTime = breakRecords.reduce(function(total, record){
+                return total + record.duration;
+            }, 0);
+
+            //集中回数を画面に表示
+            document.getElementById("today-focus-count").textContent =
+                focusCount + "回";
+
+            //集中時間を分に変換して表示
+            document.getElementById("today-focus-time").textContent =
+                Math.floor(focusTime / 60) + "分" + 
+                (focusTime % 60) + "秒";
+
+            //休憩時間を分に変換して表示
+            document.getElementById("today-break-time").textContent =
+                Math.floor(breakTime / 60) + "分" + 
+                (breakTime % 60) + "秒";
+        }
+
+        //画面切り替え
+        const navButtons = document.querySelectorAll(".nav-button");
+        const pages = document.querySelectorAll(".page");
+
+        navButtons.forEach(function(button){
+
+            button.addEventListener("click", function(){
+
+                //押されたボタンの画面名を取得
+                const pageName = button.dataset.page;
+
+                //すべての画面を非表示にする
+                pages.forEach(function(page){
+                    page.classList.remove("active");
+                });
+
+                //選択された画面を表示する
+                document.querySelector("#" + pageName + "-page")
+                    .classList.add("active");
+                
+                //すべてのボタンの選択状態を解除
+                navButtons.forEach(function(navButton){
+                    navButton.classList.remove("active");
+                });
+
+                
+            //押されたボタンを選択状態にする
+            button.classList.add("active");
+
+            //履歴画面を開いたときに履歴を更新
+            if(pageName === "history"){
+                renderHistory();
+            }
+
+            //統計画面を開いたときに統計を更新
+            if(pageName === "stats"){
+                updateStats();
+            }
+
+            });
+
+        });
+
+        // HTMLの要素を取得
+        const timeDisplay = document.querySelector(".time");
+        const startButton = document.querySelector(".start-button");
+        const resetButton = document.querySelector(".reset-button");
+        const timerCircle = document.querySelector(".timer-circle");
+
+        //集中モードと休憩モードを切り替える
+        function switchMode(){
+            if(currentMode === "focus"){
+
+                currentMode = "break";
+                totalSeconds = breakSeconds;
+                remainingSeconds = breakSeconds;
+
+                document.querySelector(".mode").textContent = "休憩モード";
+                document.querySelector(".session-label").textContent = "BREAK TIME";
+
+            } else {
+                currentMode = "focus";
+                totalSeconds = focusSeconds;
+                remainingSeconds = focusSeconds;
+
+                document.querySelector(".mode").textContent = "集中モード";
+                document.querySelector(".session-label").textContent = "FOCUS SESSION";
+
+            }
+
+            updateDisplay();
+        }
+        // 時間を画面に表示する関数
+        function updateDisplay() {
+            const minutes = Math.floor(remainingSeconds / 60);
+            const seconds = remainingSeconds % 60;
+
+            timeDisplay.textContent =
+                String(minutes).padStart(2, "0") + ":" +
+                String(seconds).padStart(2, "0");
+
+            //円形ゲージの進捗を計算
+            const progress =
+                ((totalSeconds - remainingSeconds) / totalSeconds) * 360;
+
+            //円形ゲージの色を更新
+            timerCircle.style.setProperty("--progress", progress + "deg");
+        }
+
+        // スタート・一時停止・再開
+        startButton.addEventListener("click", function() {
+
+            // タイマーが動いていない場合
+            if (timerInterval === null) {
+
+                if (remainingSeconds <= 0) {
+                    return;
+                }
+
+                //タイマーを初めて開始するときだけ時刻を記録
+                if(sessionStartTime === null){
+                    sessionStartTime = new Date();
+                }
+
+                startButton.textContent = "一時停止";
+
+                timerInterval = setInterval(function() {
+
+                    remainingSeconds--;
+
+                    //実際に動いていた時間を1秒増やす
+                    elapsedSeconds++;
+
+                    updateDisplay();
+
+                    // 残り時間が0になった場合
+                    if (remainingSeconds <= 0) {
+
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+
+                        //終了時刻を取得
+                        const sessionEndTime = new Date();
+
+                        //集中・休憩の記録を保存
+                        saveRecord(
+                            currentMode,
+                            sessionStartTime,
+                            sessionEndTime,
+                            elapsedSeconds
+                        );
+
+                        //次のセッションに備えて開始時刻をリセット
+                        sessionStartTime = null;
+                        elapsedSeconds = 0;
+
+                        if(currentMode === "focus"){
+                            alert("集中時間が終了しました！休憩しましょう！");
+                        } else {
+                            alert("休憩時間が終了しました！次の集中を始めましょう！");
+                        }
+                        switchMode();
+
+                        startButton.textContent = "スタート";
+                    }
+
+                }, 1000);
+
+            } else {
+
+                // タイマーを一時停止
+                clearInterval(timerInterval);
+                timerInterval = null;
+                startButton.textContent = "再開";
+
+            }
+
+        });
+
+        // リセット
+        resetButton.addEventListener("click", function() {
+
+            clearInterval(timerInterval);
+            timerInterval = null;
+            sessionStartTime = null;
+            elapsedSeconds = 0;
+
+            currentMode = "focus";
+            totalSeconds = focusSeconds;
+            remainingSeconds = focusSeconds;
+
+            document.querySelector(".mode").textContent = "集中モード";
+            document.querySelector(".session-label").textContent = "FOCUS SESSION";
+
+            updateDisplay();
+
+            startButton.textContent = "スタート";
+
+        });
+
+        // 最初の時間を表示
+        updateDisplay();
+
+    </script>
+
+</body>
+</html>
