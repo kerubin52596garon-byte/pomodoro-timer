@@ -1,6 +1,7 @@
+
 {
-    "name": "Pomorodo Timer",
-    "short_name": "Pomorodo",
+    "name": "Pomodoro Timer",
+    "short_name": "Pomodoro",
     "description": "集中と休憩を管理するポモドーロタイマー",
     "start_url": "./index.html",
     "display": "standalone",
@@ -9,7 +10,7 @@
     "orientation": "portrait",
     "icons": [
         {
-            "src": "./apple-touch-icon.png",
+            "src": "./apple-touch-icon-v2.png",
             "sizes": "180x180",
             "type": "image/png",
             "purpose": "any"
