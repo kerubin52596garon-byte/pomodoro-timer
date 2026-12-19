@@ -223,10 +223,102 @@
         border-radius: 12px;
     }
 
+    /* 日付ごとの履歴グループ */
+    .history-day{
+        background-color: #F7FCFE;
+        border: 1px solid #D6EEF7;
+        border-radius: 15px;
+        padding: 18px;
+        margin-bottom: 20px;
+    }
+
+    /* 日付の見出し */
+    .history-day h3{
+        margin-top: 0;
+        margin-bottom: 12px;
+        font-size: 18px;
+        color: #222222;
+    }
+
+    /* その日の学習回数・合計時間 */
+    .history-day > p{
+        margin: 6px 0;
+        font-size: 14px;
+    }
+
     .history-item p{
         margin: 5px 0;
         font-size: 14px;
     }
+
+    /* 過去7日間の学習時間グラフ */
+#weekly-chart{
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    gap: 10px;
+    height: 220px;
+    padding: 20px 5px 5px;
+}
+
+/* 1日分のグラフ */
+.chart-day{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 1;
+    height: 100%;
+}
+
+/* 学習時間の棒 */
+.chart-bar{
+    width: 100%;
+    max-width: 35px;
+    background-color: #87CEEB;
+    border-radius: 6px 6px 0 0;
+    min-height: 2px;
+}
+
+/* 学習時間の表示 */
+.chart-time{
+    font-size: 11px;
+    margin-bottom: 5px;
+}
+
+/* 日付の表示 */
+.chart-date{
+    font-size: 11px;
+    margin-top: 8px;
+    line-height: 1.5;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* 現在の日付と時刻 */
+.current-datetime{
+    text-align: right;
+    margin-bottom: 20px;
+    padding-right: 0px;
+}
+
+.current-datetime p{
+    margin: 0;
+}
+
+#current-date{
+    font-size: 20px;
+    color: #666666;
+    margin-bottom: 10px;
+}
+
+#current-time{
+    font-size: 50px;
+    font-weight: bold;
+    color: #34483C;
+}
+
+
 
     </style>
     
@@ -236,6 +328,11 @@
 
    <div class="containaer">
 
+        <!-- 現在の日付と時刻 -->
+<div class="current-datetime">
+    <p id="current-date"></p>
+    <p id="current-time"></p>
+</div>    
         <header class="header">
             <h1>Focus Timer</h1>
             <p>集中する時間を大切に。</p>
@@ -273,6 +370,7 @@
                 <button class="nav-button active" data-page="timer">タイマー</button>
                 <button class="nav-button" data-page="stats">統計</button>
                 <button class="nav-button" data-page="history">履歴</button>
+                <button class="nav-button" data-page="settings">設定</button>
             </nav>
 
             <!-- 統計画面 -->
@@ -295,6 +393,11 @@
                         <p id="today-break-time">0分</p>
                     </div>
                 </div>
+                <!-- 過去7日間の学習グラフ -->
+                 <div class="stats-item">
+                    <h3>過去７日間の学習時間</h3>
+                    <div id="weekly-chart"></div>
+                 </div>
              </section>
             <!-- 学習・休憩履歴-->
              <section class="page" id="history-page">
@@ -304,6 +407,26 @@
                 </div>
              </section>
 
+             <!-- 設定画面 -->
+              <section class="page" id="settings-page">
+                <div class="stats-area">
+                    <h2>タイマー設定</h2>
+
+                    <div class="stats-item">
+                        <h3>集中時間(分)</h3>
+                        <input type="number" id="focus-setting"
+                                value="25" min="1" max="180">
+                    </div>
+
+                    <div class="stats-item">
+                        <h3>休憩時間(分)</h3>
+                        <input type="number" id="break-setting"
+                                value="5" min="1" max="60">
+                    </div>
+
+                    <button id="save-settings">設定を保存</button>
+                </div>
+              </section>
 
         </div>
 
@@ -312,8 +435,8 @@
    
     <script>
         //集中時間と休憩時間
-        const focusSeconds = 25 * 60;
-        const breakSeconds = 5 * 60;
+        let focusSeconds = 25 * 60;
+        let breakSeconds = 5 * 60;
 
         //現在のモード
         let currentMode = "focus";
@@ -357,49 +480,119 @@
             renderHistory();
         }
 
-        //保存した履歴を画面に表示する関数
-        function renderHistory(){
+      
+// 保存した履歴を日付ごとにまとめて表示する関数
+function renderHistory(){
 
-            const historyList = document.querySelector(".history-list");
+    const historyList = document.querySelector(".history-list");
 
-            //記録がない場合
-            if(studyRecords.length === 0){
-                historyList.textContent = "まだ記録がありません。";
-                return;
-            }
+    // 記録がない場合
+    if(studyRecords.length === 0){
+        historyList.textContent = "まだ記録がありません。";
+        return;
+    }
 
-            //新しい記録から順番に表示
-            historyList.innerHTML = studyRecords.slice().reverse().map(function(record){
+    // 日付ごとに記録をまとめる
+    const groupedRecords = {};
 
-                const start = new Date(record.startTime);
-                const end = new Date(record.endTime);
+    studyRecords.forEach(function(record){
 
-                const date = start.toLocaleDateString("ja-JP");
-                const startTime = start.toLocaleTimeString("ja-JP",{
-                    hour: "2-digit",
-                    minute:"2-digit"
-                });
-                const endTime = end.toLocaleTimeString("ja-JP",{
-                    hour: "2-digit",
-                    minute: "2-digit"
-                });
+        const start = new Date(record.startTime);
 
-                const modeName = 
-                    record.mode === "focus" ? "集中モード" : "休憩モード";
+        // 年・月・日を取得
+        const year = start.getFullYear();
+        const month = String(start.getMonth() + 1).padStart(2, "0");
+        const day = String(start.getDate()).padStart(2, "0");
 
-                const minutes = Math.floor(record.duration / 60);
-                const seconds = record.duration % 60;
+        const dateKey = year + "-" + month + "-" + day;
 
-                return`
-                    <div class="history-item">
-                        <p><strong>${modeName}</strong></p>
-                        <p>${date}</p>
-                        <p>${startTime} ~ ${endTime}</p>
-                        <p>時間: ${minutes}分${seconds}秒</p>
-                    </div>
-                `;
-            }).join("");
+        // 日付ごとの配列を作成
+        if(!groupedRecords[dateKey]){
+            groupedRecords[dateKey] = [];
         }
+
+        groupedRecords[dateKey].push(record);
+    });
+
+    // 日付が新しい順に並べる
+    const sortedDates = Object.keys(groupedRecords).sort().reverse();
+
+    // 日付ごとに画面へ表示
+    historyList.innerHTML = sortedDates.map(function(dateKey){
+
+        const records = groupedRecords[dateKey];
+
+        // その日の集中記録だけを取り出す
+        const focusRecords = records.filter(function(record){
+            return record.mode === "focus";
+        });
+
+        // 集中時間の合計を計算
+        const totalFocusSeconds = focusRecords.reduce(function(total, record){
+            return total + record.duration;
+        }, 0);
+
+        const totalMinutes = Math.floor(totalFocusSeconds / 60);
+        const totalSeconds = totalFocusSeconds % 60;
+
+        // 日付を表示用に変換
+        const dateParts = dateKey.split("-");
+        const date = new Date(
+            Number(dateParts[0]),
+            Number(dateParts[1]) - 1,
+            Number(dateParts[2])
+        );
+
+        const dateLabel = date.toLocaleDateString("ja-JP", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            weekday: "short"
+        });
+
+        // その日の記録を表示
+        const recordHTML = records.slice().reverse().map(function(record){
+
+            const start = new Date(record.startTime);
+            const end = new Date(record.endTime);
+
+            const startTime = start.toLocaleTimeString("ja-JP", {
+                hour: "2-digit",
+                minute: "2-digit"
+            });
+
+            const endTime = end.toLocaleTimeString("ja-JP", {
+                hour: "2-digit",
+                minute: "2-digit"
+            });
+
+            const modeName =
+                record.mode === "focus" ? "集中モード" : "休憩モード";
+
+            const minutes = Math.floor(record.duration / 60);
+            const seconds = record.duration % 60;
+
+            return `
+                <div class="history-item">
+                    <p><strong>${modeName}</strong></p>
+                    <p>${startTime} ～ ${endTime}</p>
+                    <p>時間：${minutes}分${seconds}秒</p>
+                </div>
+            `;
+        }).join("");
+
+        return `
+            <div class="history-day">
+                <h3>${dateLabel}</h3>
+                <p>集中回数：${focusRecords.length}回</p>
+                <p>合計学習時間：${totalMinutes}分${totalSeconds}秒</p>
+                ${recordHTML}
+            </div>
+        `;
+
+    }).join("");
+}
+  
 
         //今日の学習統計を更新する関数
         function updateStats(){
@@ -450,6 +643,78 @@
                 (breakTime % 60) + "秒";
         }
 
+        // 過去7日間の学習時間グラフを表示する関数
+function renderWeeklyChart(){
+
+    const chart = document.getElementById("weekly-chart");
+
+    // 過去7日間の日付と学習時間を集計
+    const weeklyData = [];
+
+    for(let i = 6; i >= 0; i--){
+
+        const date = new Date();
+        date.setHours(0, 0, 0, 0);
+        date.setDate(date.getDate() - i);
+
+        const nextDate = new Date(date);
+        nextDate.setDate(nextDate.getDate() + 1);
+
+        const totalSeconds = studyRecords
+            .filter(function(record){
+                const start = new Date(record.startTime);
+
+                return record.mode === "focus" &&
+                       start >= date &&
+                       start < nextDate;
+            })
+            .reduce(function(total, record){
+                return total + record.duration;
+            }, 0);
+
+        weeklyData.push({
+            date: date,
+            minutes: Math.floor(totalSeconds / 60)
+        });
+    }
+
+    // グラフの最大値を取得
+    const maxMinutes = Math.max(
+        ...weeklyData.map(function(data){
+            return data.minutes;
+        }),
+        1
+    );
+
+    // グラフを作成
+    chart.innerHTML = weeklyData.map(function(data){
+
+        const height = data.minutes / maxMinutes * 150;
+
+                const dateLabel = (data.date.getMonth() + 1) +
+                          "/" + data.date.getDate();
+
+        // 曜日を取得
+        const weekdayLabel = data.date.toLocaleDateString("ja-JP", {
+            weekday: "short"
+        });
+
+        return `
+            <div class="chart-day">
+                <span class="chart-time">${data.minutes}分</span>
+                <div class="chart-bar"
+                     style="height: ${Math.max(height, 2)}px;">
+                </div>
+                <span class="chart-date">
+                    ${dateLabel}<br>
+                    ${weekdayLabel}
+                </span>
+            </div>
+        `;
+
+    }).join("");
+}
+
         //画面切り替え
         const navButtons = document.querySelectorAll(".nav-button");
         const pages = document.querySelectorAll(".page");
@@ -487,17 +752,148 @@
             //統計画面を開いたときに統計を更新
             if(pageName === "stats"){
                 updateStats();
+                renderWeeklyChart();
             }
 
             });
 
         });
 
+        // 現在の日付と時刻を表示する関数
+function updateDateTime(){
+
+    const now = new Date();
+
+    // 日付を取得
+    const dateText = now.toLocaleDateString("ja-JP", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        weekday: "short"
+    });
+
+    // 時刻を取得
+    const timeText = now.toLocaleTimeString("ja-JP", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+    });
+
+    // 画面に表示
+    document.getElementById("current-date").textContent = dateText;
+    document.getElementById("current-time").textContent = timeText;
+}
+
+// 最初に日時を表示
+updateDateTime();
+
+// 1秒ごとに日時を更新
+setInterval(updateDateTime, 1000);
+
         // HTMLの要素を取得
         const timeDisplay = document.querySelector(".time");
         const startButton = document.querySelector(".start-button");
         const resetButton = document.querySelector(".reset-button");
         const timerCircle = document.querySelector(".timer-circle");
+
+        // 設定画面の要素を取得
+const focusSettingInput = document.getElementById("focus-setting");
+const breakSettingInput = document.getElementById("break-setting");
+const saveSettingsButton = document.getElementById("save-settings");
+
+// 保存済みの設定を読み込む
+const savedTimerSettings = localStorage.getItem("timerSettings");
+
+if(savedTimerSettings !== null){
+
+    try{
+        const settings = JSON.parse(savedTimerSettings);
+
+        // 保存された設定が正しいか確認
+        if(
+            Number.isInteger(settings.focusMinutes) &&
+            settings.focusMinutes >= 1 &&
+            settings.focusMinutes <= 180 &&
+            Number.isInteger(settings.breakMinutes) &&
+            settings.breakMinutes >= 1 &&
+            settings.breakMinutes <= 60
+        ){
+            // 分を秒に変換
+            focusSeconds = settings.focusMinutes * 60;
+            breakSeconds = settings.breakMinutes * 60;
+
+            // 設定画面の入力欄にも反映
+            focusSettingInput.value = settings.focusMinutes;
+            breakSettingInput.value = settings.breakMinutes;
+
+            // タイマーにも反映
+            totalSeconds = currentMode === "focus"
+                ? focusSeconds
+                : breakSeconds;
+
+            remainingSeconds = totalSeconds;
+            updateDisplay();
+        }
+
+    }catch(error){
+        console.log("設定の読み込みに失敗しました。");
+    }
+}
+
+
+// 設定を保存する
+saveSettingsButton.addEventListener("click", function(){
+
+    // 入力された時間を取得
+    const focusMinutes = Number(focusSettingInput.value);
+    const breakMinutes = Number(breakSettingInput.value);
+
+    // 入力値が正しいか確認
+    if(
+        !Number.isInteger(focusMinutes) ||
+        focusMinutes < 1 ||
+        focusMinutes > 180
+    ){
+        alert("集中時間は1〜180分の整数で入力してください。");
+        return;
+    }
+
+    if(
+        !Number.isInteger(breakMinutes) ||
+        breakMinutes < 1 ||
+        breakMinutes > 60
+    ){
+        alert("休憩時間は1〜60分の整数で入力してください。");
+        return;
+    }
+
+    // 分を秒に変換して設定を更新
+    focusSeconds = focusMinutes * 60;
+    breakSeconds = breakMinutes * 60;
+
+    // 設定をブラウザに保存
+    localStorage.setItem(
+        "timerSettings",
+        JSON.stringify({
+            focusMinutes: focusMinutes,
+            breakMinutes: breakMinutes
+        })
+    );
+
+    // セッション中でなければタイマーにも反映
+    if(sessionStartTime === null && elapsedSeconds === 0){
+        totalSeconds = currentMode === "focus"
+            ? focusSeconds
+            : breakSeconds;
+
+        remainingSeconds = totalSeconds;
+        updateDisplay();
+    }
+
+    alert("設定を保存しました！");
+});
+
+
 
         //集中モードと休憩モードを切り替える
         function switchMode(){
