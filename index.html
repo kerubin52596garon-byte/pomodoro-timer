@@ -660,8 +660,8 @@ function renderHistory(){
                 Math.floor(breakTime / 60) + "分" + 
                 (breakTime % 60) + "秒";
         }
-
-        //タイマー画面の今日の集中回数を更新
+        
+        // タイマー画面の今日の集中回数を更新
         function updateTodayFocusCount() {
 
             const today = new Date().toLocaleDateString("ja-JP");
@@ -674,7 +674,7 @@ function renderHistory(){
                 return record.mode === "focus" && recordDate === today;
             }).length;
 
-            document.getElementById("today-focus-count-rimer").textContent =
+            document.getElementById("today-focus-count-timer").textContent =
                 todayFocusCount + "回";
         }
 
