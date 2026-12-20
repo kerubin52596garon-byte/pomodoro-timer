@@ -471,29 +471,6 @@
         //現在のセッションの開始時刻
         let sessionStartTime = null;
 
-            // タイマーが動作中だった場合
-            if (savedTimerState.isRunning && endTime !== null) {
-
-                remainingSeconds = Math.max(
-                    0,
-                    Math.ceil((endTime - Date.now()) / 1000)
-                );
-
-                elapsedSeconds = totalSeconds - remainingSeconds;
-            }
-
-            // 表示を更新
-            updateDisplay();
-
-            // ボタンの表示を設定
-            if (savedTimerState.isRunning && remainingSeconds > 0) {
-                startButton.textContent = "一時停止";
-            } else if (remainingSeconds < totalSeconds) {
-                startButton.textContent = "再開";
-            } else {
-                startButton.textContent = "スタート";
-            }
-
         //記録を保存する関数
         function saveRecord(mode, startTime, endTime, duration){
 
