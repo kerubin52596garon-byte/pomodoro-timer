@@ -360,7 +360,8 @@
                 </div>
 
                 <div class="record">
-                    今日の集中回数　０回
+                    今日の集中回数　
+                    <span id="today-focus-count-timer">0回</span>
                 </div>
                 </section>
 
@@ -492,6 +493,9 @@
 
             //履歴画面を更新
             renderHistory();
+
+            // タイマー画面の集中回数を更新
+    updateTodayFocusCount();
         }
 
       
@@ -655,6 +659,23 @@ function renderHistory(){
             document.getElementById("today-break-time").textContent =
                 Math.floor(breakTime / 60) + "分" + 
                 (breakTime % 60) + "秒";
+        }
+
+        //タイマー画面の今日の集中回数を更新
+        function updateTodayFocusCount() {
+
+            const today = new Date().toLocaleDateString("ja-JP");
+
+            const todayFocusCount = studyRecords.filter(function(record) {
+
+                const recordDate = new Date(record.startTime)
+                    .toLocaleDateString("ja-JP");
+
+                return record.mode === "focus" && recordDate === today;
+            }).length;
+
+            document.getElementById("today-focus-count-rimer").textContent =
+                todayFocusCount + "回";
         }
 
         // 過去7日間の学習時間グラフを表示する関数
@@ -1071,6 +1092,8 @@ saveSettingsButton.addEventListener("click", function(){
         // 最初の時間を表示
         updateDisplay();
 
+        updateTodayFocusCount();
+
         // 保存されているタイマーの状態を読み込む
         const savedTimerState = JSON.parse(
             localStorage.getItem("timerState")
@@ -1204,52 +1227,56 @@ saveSettingsButton.addEventListener("click", function(){
             startButton.textContent = "スタート";
         }
 
-        //アプリの画面に戻った時にタイマーを更新
-        document.addEventListener("visibilitychange", function(){
+        // アプリの画面に戻った時にタイマーを更新
+document.addEventListener("visibilitychange", function(){
 
-            if(!document.hidden && timerInterval !== null) {
+    if (!document.hidden && timerInterval !== null) {
 
-                remainingSeconds = Math.max(
-                    0,
-                    Math.ceil((endTime - Date.now()) / 1000)
+        remainingSeconds = Math.max(
+            0,
+            Math.ceil((endTime - Date.now()) / 1000)
+        );
+
+        elapsedSeconds = totalSeconds - remainingSeconds;
+
+        updateDisplay();
+
+        // タイマーが終了していた場合
+        if (remainingSeconds <= 0) {
+
+            clearInterval(timerInterval);
+            timerInterval = null;
+            endTime = null;
+
+            const sessionEndTime = new Date();
+
+            if (sessionStartTime !== null) {
+                saveRecord(
+                    currentMode,
+                    sessionStartTime,
+                    sessionEndTime,
+                    elapsedSeconds
                 );
-
-                elapsedSeconds = totalSeconds - remainingSeconds;
-
-                updateDisplay();
-
-                // タイマーが終了していた場合
-                if (remainingSeconds <= 0) {
-
-                    saveTimerState();
-                    clearInterval(timerInterval);
-                    timerInterval = null;
-                    endTime = null;
-
-                    const sessionEndTime = new Date();
-
-                    saveRecord(
-                        currentMode,
-                        sessionStartTime,
-                        sessionEndTime,
-                        elapsedSeconds
-                    );
-
-                    sessionStartTime = null;
-                    elapsedSeconds = 0;
-
-                    if (currentMode === "focus") {
-                        alert("集中時間が終了しました！休憩しましょう！");
-                    } else {
-                        alert("休憩時間が終了しました！次の集中を始めましょう！");
-                    }
-
-                    switchMode();
-
-                    startButton.textContent = "スタート";
-                }
             }
-        });
+
+            sessionStartTime = null;
+            elapsedSeconds = 0;
+
+            if (currentMode === "focus") {
+                alert("集中時間が終了しました！休憩しましょう！");
+            } else {
+                alert("休憩時間が終了しました！次の集中を始めましょう！");
+            }
+
+            switchMode();
+
+            startButton.textContent = "スタート";
+        }
+
+        // 更新後の状態を保存
+        saveTimerState();
+    }
+});
 
     </script>
 
